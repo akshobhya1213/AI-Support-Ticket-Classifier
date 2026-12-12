@@ -1,0 +1,76 @@
+{
+  "info": {
+    "name": "AI Support Ticket Classifier",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Duplicate charge",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"Money left my account two times for one order.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Late delivery",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"My parcel still hasn't arrived.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Account access",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"The reset link expired and I can't sign in.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Feature request",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"Can you add a dark theme?\"\n}"
+        }
+      }
+    }
+  ]
+}

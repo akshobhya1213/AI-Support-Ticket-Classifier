@@ -1,0 +1,84 @@
+package com.example.tickets;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class TicketApiTest {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final AtomicReference<String> answer = new AtomicReference<>();
+    private static final AtomicReference<String> sent = new AtomicReference<>();
+    private static HttpServer server;
+    @Autowired MockMvc mvc;
+
+    @DynamicPropertySource
+    static void modelEndpoint(DynamicPropertyRegistry properties) throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            try (exchange) {
+                sent.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                var response = JSON.createObjectNode();
+                response.put("model", "llama3.2:3b").put("done", true);
+                response.putObject("message").put("role", "assistant").put("content", answer.get());
+                byte[] bytes = JSON.writeValueAsBytes(response);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, bytes.length);
+                exchange.getResponseBody().write(bytes);
+            }
+        });
+        server.start();
+        properties.add("spring.ai.ollama.base-url", () -> "http://127.0.0.1:" + server.getAddress().getPort());
+    }
+
+    @AfterAll
+    static void stopServer() {
+        if (server != null) server.stop(0);
+    }
+
+    @Test
+    void classifiesThroughSpringAi() throws Exception {
+        answer.set("""
+            {"category":"BILLING","summary":"Customer reports a duplicate charge."}
+            """);
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"My card was charged twice.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.category").value("BILLING"))
+            .andExpect(jsonPath("$.summary").value("Customer reports a duplicate charge."));
+        assertTrue(sent.get().contains("My card was charged twice."));
+    }
+
+    @Test
+    void rejectsBlankInputBeforeCallingOllama() throws Exception {
+        sent.set(null);
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"   \"}"))
+            .andExpect(status().isBadRequest());
+        assertNull(sent.get());
+    }
+
+    @Test
+    void rejectsUnknownModelCategory() throws Exception {
+        answer.set("{\"category\":\"UNKNOWN\",\"summary\":\"Example\"}");
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"Where is my order?\"}"))
+            .andExpect(status().isBadGateway());
+    }
+}
