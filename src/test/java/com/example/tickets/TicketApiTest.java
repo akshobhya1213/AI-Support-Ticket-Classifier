@@ -99,6 +99,16 @@ class TicketApiTest {
         assertBadRequestWithoutModelCall(body);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"text/plain", "application/xml", "application/x-www-form-urlencoded"})
+    void rejectsUnsupportedMediaTypesBeforeCallingOllama(String mediaType) throws Exception {
+        sent.set(null);
+        mvc.perform(post("/tickets/classify").contentType(mediaType)
+                .content("{\"complaint\":\"Where is my order?\"}"))
+            .andExpect(status().isUnsupportedMediaType());
+        assertNull(sent.get());
+    }
+
     private void assertBadRequestWithoutModelCall(String body) throws Exception {
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
