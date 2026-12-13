@@ -79,6 +79,26 @@ class TicketApiTest {
         assertBadRequestWithoutModelCall(body);
     }
 
+    @Test
+    void forwardsTheFullComplaintAtTheLengthLimit() throws Exception {
+        String complaint = "a".repeat(3999) + "Z";
+        String body = JSON.createObjectNode().put("complaint", complaint).toString();
+        answer.set("""
+            {"category":"OTHER","summary":"Unclear request."}
+            """);
+        sent.set(null);
+        mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
+            .andExpect(status().isOk());
+        assertNotNull(sent.get());
+        assertTrue(sent.get().contains(complaint));
+    }
+
+    @Test
+    void rejectsOneCharacterOverTheLimitBeforeCallingOllama() throws Exception {
+        String body = JSON.createObjectNode().put("complaint", "a".repeat(4001)).toString();
+        assertBadRequestWithoutModelCall(body);
+    }
+
     private void assertBadRequestWithoutModelCall(String body) throws Exception {
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
