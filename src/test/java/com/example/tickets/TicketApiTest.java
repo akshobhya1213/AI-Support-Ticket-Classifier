@@ -73,6 +73,12 @@ class TicketApiTest {
         assertBadRequestWithoutModelCall(body);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", "null", "{\"complaint\":", "[]", "{\"complaint\":{\"text\":\"Help\"}}"})
+    void rejectsUnreadableRequestBodiesBeforeCallingOllama(String body) throws Exception {
+        assertBadRequestWithoutModelCall(body);
+    }
+
     private void assertBadRequestWithoutModelCall(String body) throws Exception {
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
