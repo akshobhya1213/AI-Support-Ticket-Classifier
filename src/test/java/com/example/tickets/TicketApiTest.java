@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -65,11 +67,15 @@ class TicketApiTest {
         assertTrue(sent.get().contains("My card was charged twice."));
     }
 
-    @Test
-    void rejectsBlankInputBeforeCallingOllama() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"complaint\":null}", "{\"complaint\":\"\"}", "{\"complaint\":\"   \"}"})
+    void rejectsMissingOrBlankComplaintBeforeCallingOllama(String body) throws Exception {
+        assertBadRequestWithoutModelCall(body);
+    }
+
+    private void assertBadRequestWithoutModelCall(String body) throws Exception {
         sent.set(null);
-        mvc.perform(post("/tickets/classify").contentType("application/json")
-                .content("{\"complaint\":\"   \"}"))
+        mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
             .andExpect(status().isBadRequest());
         assertNull(sent.get());
     }
