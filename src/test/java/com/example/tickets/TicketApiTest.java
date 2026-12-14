@@ -139,6 +139,32 @@ class TicketApiTest {
         assertInvalidModelResponse(response);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"category\":\"OTHER\"}",
+        "{\"category\":\"OTHER\",\"summary\":null}",
+        "{\"category\":\"OTHER\",\"summary\":\"\"}",
+        "{\"category\":\"OTHER\",\"summary\":\" \\t\\n\"}",
+        "{\"category\":\"OTHER\",\"summary\":\"\\u00a0\\u2007\"}",
+        "{\"category\":\"OTHER\",\"summary\":42}",
+        "{\"category\":\"OTHER\",\"summary\":1.5}",
+        "{\"category\":\"OTHER\",\"summary\":true}"
+    })
+    void rejectsMissingBlankAndNonTextSummaries(String response) throws Exception {
+        assertInvalidModelResponse(response);
+    }
+
+    @Test
+    void returnsASingleLineForMixedWhitespaceInModelSummary() throws Exception {
+        answer.set("""
+            {"category":"DELIVERY","summary":"\\u00a0Package\\n\\tarrived\\u2028late.  "}
+            """);
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"My order was late.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.summary").value("Package arrived late."));
+    }
+
     private void assertInvalidModelResponse(String response) throws Exception {
         answer.set(response);
         sent.set(null);
