@@ -116,11 +116,35 @@ class TicketApiTest {
         assertNull(sent.get());
     }
 
-    @Test
-    void rejectsUnknownModelCategory() throws Exception {
-        answer.set("{\"category\":\"UNKNOWN\",\"summary\":\"Example\"}");
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"category\":\"UNKNOWN\",\"summary\":\"Example\"}",
+        "{\"category\":0,\"summary\":\"Example\"}",
+        "{\"category\":\"1\",\"summary\":\"Example\"}",
+        "{\"category\":null,\"summary\":\"Example\"}",
+        "{\"summary\":\"Example\"}"
+    })
+    void rejectsInvalidModelCategories(String response) throws Exception {
+        assertInvalidModelResponse(response);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "null", "[]", "{}", "invalid JSON",
+        "{\"category\":\"ACCOUNT\",\"category\":\"OTHER\",\"summary\":\"Example\"}",
+        "{\"category\":\"OTHER\",\"summary\":\"Example\"} {}",
+        "{\"category\":\"OTHER\",\"summary\":\"Example\",\"extra\":true}"
+    })
+    void rejectsMalformedOrAmbiguousModelOutput(String response) throws Exception {
+        assertInvalidModelResponse(response);
+    }
+
+    private void assertInvalidModelResponse(String response) throws Exception {
+        answer.set(response);
+        sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json")
                 .content("{\"complaint\":\"Where is my order?\"}"))
             .andExpect(status().isBadGateway());
+        assertNotNull(sent.get());
     }
 }
