@@ -7,9 +7,12 @@ public record TicketClassification(Category category, String summary) {
 
     public TicketClassification {
         Objects.requireNonNull(category, "Missing category");
-        if (summary == null || summary.isBlank()) {
+        if (summary == null) {
             throw new IllegalArgumentException("Missing summary");
         }
-        summary = summary.strip().replaceAll("\\s+", " ");
+        summary = summary.replaceAll("(?U)\\s+", " ").strip();
+        if (summary.isBlank()) {
+            throw new IllegalArgumentException("Blank summary");
+        }
     }
 }
