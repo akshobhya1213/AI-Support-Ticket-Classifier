@@ -9,6 +9,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -54,17 +55,25 @@ class TicketApiTest {
         if (server != null) server.stop(0);
     }
 
-    @Test
-    void classifiesThroughSpringAi() throws Exception {
-        answer.set("""
-            {"category":"BILLING","summary":"Customer reports a duplicate charge."}
-            """);
-        mvc.perform(post("/tickets/classify").contentType("application/json")
-                .content("{\"complaint\":\"My card was charged twice.\"}"))
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+        BILLING  | My card was charged twice.         | Customer reports a duplicate charge.
+        DELIVERY | My parcel is a week late.          | Delivery is delayed by a week.
+        ACCOUNT  | My password reset link expired.    | The password reset link has expired.
+        OTHER    | Could you add a dark theme?        | Customer requests a dark theme.
+        """)
+    void mapsEachModelCategoryToTheApi(String category, String complaint, String summary) throws Exception {
+        answer.set(JSON.createObjectNode()
+            .put("category", category)
+            .put("summary", summary)
+            .toString());
+        String body = JSON.createObjectNode().put("complaint", complaint).toString();
+        sent.set(null);
+        mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.category").value("BILLING"))
-            .andExpect(jsonPath("$.summary").value("Customer reports a duplicate charge."));
-        assertTrue(sent.get().contains("My card was charged twice."));
+            .andExpect(jsonPath("$.category").value(category))
+            .andExpect(jsonPath("$.summary").value(summary));
+        assertTrue(sent.get().contains(complaint));
     }
 
     @ParameterizedTest
