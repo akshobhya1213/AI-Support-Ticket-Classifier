@@ -40,7 +40,20 @@ Example response (the model chooses the wording):
 {"category":"BILLING","summary":"Customer reports being charged twice for one order."}
 ```
 
-Also try “My parcel still hasn't arrived” (DELIVERY), “The reset link expired and I can't sign in” (ACCOUNT), and “Can you add a dark theme?” (OTHER).
+## Choosing a category
+
+Try each request in the Postman collection and compare the returned category with the examples below.
+
+| Postman request | Expected category | What the customer needs |
+| --- | --- | --- |
+| Duplicate charge | `BILLING` | Help with a payment, charge or refund |
+| Late delivery | `DELIVERY` | Help tracking or receiving a shipment |
+| Account access | `ACCOUNT` | Help signing in or accessing a profile |
+| Feature request | `OTHER` | A change to the product or another issue outside the first three categories |
+
+For example, “Money left my account twice” describes a payment problem (`BILLING`). “I cannot sign in to my account” describes an access problem (`ACCOUNT`). The word “account” appears in both.
+
+The automated tests supply a known model reply for each category and verify that the API returns the matching label and summary. Run the Postman requests with Ollama to check how the model itself chooses a label.
 
 ## How it works
 
