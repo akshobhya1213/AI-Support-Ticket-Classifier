@@ -73,7 +73,30 @@ class TicketApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.category").value(category))
             .andExpect(jsonPath("$.summary").value(summary));
-        assertTrue(sent.get().contains(complaint));
+        var messages = JSON.readTree(sent.get()).path("messages");
+        assertEquals("user", messages.path(1).path("role").asText());
+        assertTrue(messages.path(1).path("content").asText().contains(complaint));
+    }
+
+    @Test
+    void systemPromptCoversEveryCategoryAndKeepsCustomerTextSeparate() throws Exception {
+        String complaint = "I need help with order ABC-789.";
+        String body = JSON.createObjectNode().put("complaint", complaint).toString();
+        answer.set("""
+            {"category":"OTHER","summary":"Customer requests order assistance."}
+            """);
+        sent.set(null);
+        mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
+            .andExpect(status().isOk());
+
+        var messages = JSON.readTree(sent.get()).path("messages");
+        assertEquals("system", messages.path(0).path("role").asText());
+        String instructions = messages.path(0).path("content").asText();
+        for (var category : TicketClassification.Category.values()) {
+            assertTrue(instructions.contains(category.name()), "Missing instructions for " + category);
+        }
+        assertFalse(instructions.contains(complaint));
+        assertTrue(messages.path(1).path("content").asText().contains(complaint));
     }
 
     @ParameterizedTest
