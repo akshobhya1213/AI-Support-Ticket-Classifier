@@ -102,13 +102,13 @@ class TicketApiTest {
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"complaint\":null}", "{\"complaint\":\"\"}", "{\"complaint\":\"   \"}"})
     void rejectsMissingOrBlankComplaintBeforeCallingOllama(String body) throws Exception {
-        assertBadRequestWithoutModelCall(body);
+        assertBadRequestWithoutModelCall(body, "COMPLAINT_REQUIRED");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "null", "{\"complaint\":", "[]", "{\"complaint\":{\"text\":\"Help\"}}"})
     void rejectsUnreadableRequestBodiesBeforeCallingOllama(String body) throws Exception {
-        assertBadRequestWithoutModelCall(body);
+        assertBadRequestWithoutModelCall(body, "INVALID_REQUEST_BODY");
     }
 
     @Test
@@ -128,7 +128,7 @@ class TicketApiTest {
     @Test
     void rejectsOneCharacterOverTheLimitBeforeCallingOllama() throws Exception {
         String body = JSON.createObjectNode().put("complaint", "a".repeat(4001)).toString();
-        assertBadRequestWithoutModelCall(body);
+        assertBadRequestWithoutModelCall(body, "COMPLAINT_TOO_LONG");
     }
 
     @ParameterizedTest
@@ -137,14 +137,35 @@ class TicketApiTest {
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType(mediaType)
                 .content("{\"complaint\":\"Where is my order?\"}"))
-            .andExpect(status().isUnsupportedMediaType());
+            .andExpect(status().isUnsupportedMediaType())
+            .andExpect(header().string("Accept", org.hamcrest.Matchers.containsString("application/json")))
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.status").value(415))
+            .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"))
+            .andExpect(jsonPath("$.detail").value("Set the Content-Type header to application/json."));
         assertNull(sent.get());
     }
 
-    private void assertBadRequestWithoutModelCall(String body) throws Exception {
+    @Test
+    void errorResponseOmitsRejectedComplaintText() throws Exception {
+        String complaint = "private-ticket-marker" + "x".repeat(4000);
+        String body = JSON.createObjectNode().put("complaint", complaint).toString();
+        mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Shorten the complaint to 4,000 characters or fewer."))
+            .andExpect(result -> assertFalse(result.getResponse().getContentAsString()
+                .contains("private-ticket-marker")));
+    }
+
+    private void assertBadRequestWithoutModelCall(String body, String code) throws Exception {
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json").content(body))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value(code))
+            .andExpect(jsonPath("$.detail").isNotEmpty())
+            .andExpect(jsonPath("$.instance").value("/tickets/classify"));
         assertNull(sent.get());
     }
 
