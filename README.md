@@ -60,7 +60,33 @@ The automated tests supply a known model reply for each category and verify that
 1. TicketController checks that the complaint contains text and is at most 4,000 characters long.
 2. TicketClassifier passes category definitions as system instructions and the complaint as a user message to Spring AI's ChatClient.
 3. Ollama generates the classification. Spring AI maps the answer to TicketClassification, a Java record. The enum limits the category values, and the record checks the summary.
-4. Spring MVC returns JSON. Invalid input returns HTTP 400. A model connection or response error returns HTTP 502. For a 502, check that Ollama is running and that `ollama list` shows the configured model.
+4. Spring MVC returns JSON. A model connection or response error returns HTTP 502. For a 502, check that Ollama is running and that `ollama list` shows the configured model.
+
+## Fixing request errors
+
+If you send `{"complaint":""}`, the API returns HTTP 400 with an `application/problem+json` body.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Enter a nonblank complaint.",
+  "instance": "/tickets/classify",
+  "code": "COMPLAINT_REQUIRED"
+}
+```
+
+Use `code` in client logic and show `detail` to the person submitting the ticket.
+
+| HTTP status | Code | How to fix the request |
+| --- | --- | --- |
+| 400 | `COMPLAINT_REQUIRED` | Include a complaint with at least one non-whitespace character. |
+| 400 | `COMPLAINT_TOO_LONG` | Shorten the complaint to 4,000 characters or fewer. |
+| 400 | `INVALID_REQUEST_BODY` | Send one JSON object, for example `{"complaint":"My parcel is late."}`. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | In Postman, select **Body → raw → JSON** to set `Content-Type` to `application/json`. |
+
+The API rejects these requests before calling Ollama.
 
 ## Test
 
