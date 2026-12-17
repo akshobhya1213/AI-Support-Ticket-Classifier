@@ -2,11 +2,14 @@ package com.example.tickets;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -28,8 +31,18 @@ class TicketApiTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final AtomicReference<String> answer = new AtomicReference<>();
     private static final AtomicReference<String> sent = new AtomicReference<>();
+    private static final ConcurrentLinkedQueue<Integer> failures = new ConcurrentLinkedQueue<>();
+    private static final AtomicInteger calls = new AtomicInteger();
     private static HttpServer server;
     @Autowired MockMvc mvc;
+
+    @BeforeEach
+    void resetModelStub() {
+        failures.clear();
+        calls.set(0);
+        sent.set(null);
+        answer.set(null);
+    }
 
     @DynamicPropertySource
     static void modelEndpoint(DynamicPropertyRegistry properties) throws Exception {
@@ -37,6 +50,15 @@ class TicketApiTest {
         server.createContext("/api/chat", exchange -> {
             try (exchange) {
                 sent.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                calls.incrementAndGet();
+                Integer failure = failures.poll();
+                if (failure != null) {
+                    byte[] error = "{\"error\":\"private-server-detail\"}".getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(failure, error.length);
+                    exchange.getResponseBody().write(error);
+                    return;
+                }
                 var response = JSON.createObjectNode();
                 response.put("model", "llama3.2:3b").put("done", true);
                 response.putObject("message").put("role", "assistant").put("content", answer.get());
@@ -218,12 +240,47 @@ class TicketApiTest {
             .andExpect(jsonPath("$.summary").value("Package arrived late."));
     }
 
+    @Test
+    void retriesOnceWhenOllamaRecovers() throws Exception {
+        failures.add(503);
+        answer.set("""
+            {"category":"DELIVERY","summary":"Customer requests tracking information."}
+            """);
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"Where is my order?\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.category").value("DELIVERY"));
+        assertEquals(2, calls.get());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"404, OLLAMA_REQUEST_REJECTED, 1", "503, OLLAMA_UNAVAILABLE, 2"})
+    void limitsRetriesAndHidesServerDetails(int statusCode, String code, int attempts) throws Exception {
+        for (int i = 0; i < attempts; i++) {
+            failures.add(statusCode);
+        }
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"private-complaint\"}"))
+            .andExpect(status().isBadGateway())
+            .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
+            .andExpect(jsonPath("$.status").value(502))
+            .andExpect(jsonPath("$.code").value(code))
+            .andExpect(result -> {
+                String body = result.getResponse().getContentAsString();
+                assertFalse(body.contains("private-server-detail"));
+                assertFalse(body.contains("private-complaint"));
+            });
+        assertEquals(attempts, calls.get());
+    }
+
     private void assertInvalidModelResponse(String response) throws Exception {
         answer.set(response);
         sent.set(null);
         mvc.perform(post("/tickets/classify").contentType("application/json")
                 .content("{\"complaint\":\"Where is my order?\"}"))
-            .andExpect(status().isBadGateway());
+            .andExpect(status().isBadGateway())
+            .andExpect(jsonPath("$.code").value("CLASSIFICATION_FAILED"));
+        assertEquals(1, calls.get());
         assertNotNull(sent.get());
     }
 }
