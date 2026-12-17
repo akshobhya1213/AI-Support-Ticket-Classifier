@@ -60,7 +60,7 @@ The automated tests supply a known model reply for each category and verify that
 1. TicketController checks that the complaint contains text and is at most 4,000 characters long.
 2. TicketClassifier passes category definitions as system instructions and the complaint as a user message to Spring AI's ChatClient.
 3. Ollama generates the classification. Spring AI maps the answer to TicketClassification, a Java record. The enum limits the category values, and the record checks the summary.
-4. Spring MVC returns JSON. A model connection or response error returns HTTP 502. For a 502, check that Ollama is running and that `ollama list` shows the configured model.
+4. Spring MVC returns JSON. A model connection or response error returns HTTP 502.
 
 ## Fixing request errors
 
@@ -87,6 +87,18 @@ Use `code` in client logic and show `detail` to the person submitting the ticket
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | In Postman, select **Body → raw → JSON** to set `Content-Type` to `application/json`. |
 
 The API rejects these requests before calling Ollama.
+
+## Troubleshooting HTTP 502
+
+Look at the `code` field in the response from `POST /tickets/classify`.
+
+| Code | What to check |
+| --- | --- |
+| `OLLAMA_UNAVAILABLE` | Run `ollama list` on the machine hosting Ollama. Start Ollama if needed and check that the app can reach `OLLAMA_BASE_URL`. If the service is busy, try again later. |
+| `OLLAMA_REQUEST_REJECTED` | Check the server URL and compare `OLLAMA_MODEL` with the names in `ollama list`. For the default model, run `ollama pull llama3.2:3b` if it is missing. |
+| `CLASSIFICATION_FAILED` | The app could not produce a valid classification. Try a sample ticket and check that the model supports JSON output with a valid category and a nonblank summary. |
+
+Spring AI retries a transient server error such as HTTP 503 once after 250 ms. A missing model (HTTP 404) or an invalid classification gets one attempt. The retry delay controls the wait between attempts, separate from the time each model call takes.
 
 ## Test
 
