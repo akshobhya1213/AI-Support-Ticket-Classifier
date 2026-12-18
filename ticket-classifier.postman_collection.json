@@ -71,6 +71,96 @@
           "raw": "{\n  \"complaint\": \"Can you add a dark theme?\"\n}"
         }
       }
+    },
+    {
+      "name": "Locate a paid order",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"I paid for my order on Monday. Can you track the shipment?\"\n}"
+        },
+        "description": "Expected category is DELIVERY. The customer wants tracking information."
+      }
+    },
+    {
+      "name": "Refund a late order",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"My order is overdue. Please return my money.\"\n}"
+        },
+        "description": "Expected category is BILLING. The customer requests a refund."
+      }
+    },
+    {
+      "name": "Resolved payment issue",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"The refund came through, but I still cannot sign in.\"\n}"
+        },
+        "description": "Expected category is ACCOUNT. The login problem remains open."
+      }
+    },
+    {
+      "name": "Two open issues",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"My delivery is overdue and I was charged twice.\"\n}"
+        },
+        "description": "Expected category is DELIVERY. Both issues are open and the delivery issue comes first."
+      }
+    },
+    {
+      "name": "Unclear issue",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"complaint\": \"It happened again. Can you help?\"\n}"
+        },
+        "description": "Expected category is OTHER. There is too little information to identify a specific issue."
+      }
     }
   ]
 }
