@@ -53,6 +53,22 @@ Try each request in the Postman collection and compare the returned category wit
 
 For example, “Money left my account twice” describes a payment problem (`BILLING`). “I cannot sign in to my account” describes an access problem (`ACCOUNT`). The word “account” appears in both.
 
+### When a ticket mentions several issues
+
+The prompt asks Ollama to prioritize what the customer wants done. A late order can lead to a tracking request or a refund request. If the customer gives no explicit priority, the first unresolved issue wins a tie. A vague complaint gets `OTHER` when there is too little information to identify a problem.
+
+Try these additional requests in Postman and compare the returned `category` with the expected label.
+
+| Postman request | Expected category | Reason |
+| --- | --- | --- |
+| Locate a paid order | `DELIVERY` | The customer wants tracking information. |
+| Refund a late order | `BILLING` | The customer requests a refund. |
+| Resolved payment issue | `ACCOUNT` | The login problem remains open. |
+| Two open issues | `DELIVERY` | Both issues are open and the delivery issue comes first. |
+| Unclear issue | `OTHER` | There is too little information to identify a specific issue. |
+
+These are instructions for the model. The API validates the returned label, so a valid label can still be the wrong choice for a particular complaint.
+
 The automated tests supply a known model reply for each category and verify that the API returns the matching label and summary. Run the Postman requests with Ollama to check how the model itself chooses a label.
 
 ## How it works
