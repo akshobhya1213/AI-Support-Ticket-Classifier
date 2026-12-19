@@ -11,8 +11,11 @@ public record TicketClassification(Category category, String summary) {
             throw new IllegalArgumentException("Missing summary");
         }
         summary = summary.replaceAll("(?U)\\s+", " ").strip();
-        if (summary.isBlank()) {
-            throw new IllegalArgumentException("Blank summary");
+        if (summary.codePoints().noneMatch(Character::isLetter)) {
+            throw new IllegalArgumentException("Summary must contain text");
+        }
+        if (summary.codePoints().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("Unexpected control character in summary");
         }
     }
 }
