@@ -238,6 +238,33 @@ class TicketApiTest {
         assertInvalidModelResponse(response);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"...", "₹500", "📦", "\u200B\uFEFF", "Order\000delayed", "Late\033[31m"})
+    void rejectsUnusableModelSummaries(String summary) throws Exception {
+        String response = JSON.createObjectNode()
+            .put("category", "OTHER")
+            .put("summary", summary)
+            .toString();
+        assertInvalidModelResponse(response);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Customer requests a refund for one of two ₹500 charges.",
+        "ಮರುಪಾವತಿ ಇನ್ನೂ ಬಂದಿಲ್ಲ.",
+        "退款尚未到账。"
+    })
+    void preservesAmountsAndMultilingualSummaryText(String summary) throws Exception {
+        answer.set(JSON.createObjectNode()
+            .put("category", "BILLING")
+            .put("summary", summary)
+            .toString());
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"I am waiting for a refund.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.summary").value(summary));
+    }
+
     @Test
     void returnsASingleLineForMixedWhitespaceInModelSummary() throws Exception {
         answer.set("""
