@@ -56,8 +56,15 @@ class TicketClassifier {
                 "I paid yesterday. Please locate my parcel." -> DELIVERY
                 "Something went wrong." -> OTHER
 
-                Summarize only the user's complaint in one short sentence using the
-                supplied facts. Omit personal identifiers.
+                Write one short sentence for the support agent. State the main problem
+                and the requested action if the customer specifies one. Preserve relevant
+                amounts and durations. Keep uncertainty explicit. For a vague report,
+                say what information is missing. Use only facts from this ticket.
+                Omit personal identifiers, greetings, advice and promises. Never present
+                a requested action as completed unless the customer confirms it.
+
+                Example ticket: "I was billed twice for ₹500. Please refund one charge."
+                Example summary: "Customer reports two ₹500 charges and requests a refund for one."
                 """)
             .user(complaint)
             .call()
