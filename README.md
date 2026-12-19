@@ -71,6 +71,18 @@ These are instructions for the model. The API validates the returned label, so a
 
 The automated tests supply a known model reply for each category and verify that the API returns the matching label and summary. Run the Postman requests with Ollama to check how the model itself chooses a label.
 
+## Checking a summary
+
+Try this complaint in Postman.
+
+```json
+{"complaint":"My parcel is five days late. Can I get my ₹80 shipping fee back?"}
+```
+
+A useful summary would be “Customer reports a five-day delivery delay and requests a refund of the ₹80 shipping fee.” It preserves the amount and delay. Saying “The ₹80 refund was issued” would invent an outcome.
+
+The prompt asks for one short sentence and tells the model to omit personal identifiers. Check those details against the ticket when reviewing live replies. Java normalizes whitespace into a single line and requires at least one Unicode letter. A summary made entirely of symbols, numbers or invisible formatting, or one containing a remaining control character, produces HTTP 502 with `CLASSIFICATION_FAILED`.
+
 ## How it works
 
 1. TicketController checks that the complaint contains text and is at most 4,000 characters long.
@@ -112,7 +124,7 @@ Look at the `code` field in the response from `POST /tickets/classify`.
 | --- | --- |
 | `OLLAMA_UNAVAILABLE` | Run `ollama list` on the machine hosting Ollama. Start Ollama if needed and check that the app can reach `OLLAMA_BASE_URL`. If the service is busy, try again later. |
 | `OLLAMA_REQUEST_REJECTED` | Check the server URL and compare `OLLAMA_MODEL` with the names in `ollama list`. For the default model, run `ollama pull llama3.2:3b` if it is missing. |
-| `CLASSIFICATION_FAILED` | The app could not produce a valid classification. Try a sample ticket and check that the model supports JSON output with a valid category and a nonblank summary. |
+| `CLASSIFICATION_FAILED` | The app could not produce a valid classification. Try a sample ticket and check that the model supports JSON output with a valid category and a readable text summary. |
 
 Spring AI retries a transient server error such as HTTP 503 once after 250 ms. A missing model (HTTP 404) or an invalid classification gets one attempt. The retry delay controls the wait between attempts, separate from the time each model call takes.
 
