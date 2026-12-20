@@ -20,7 +20,7 @@ You can also open pom.xml as a project in IntelliJ, select JDK 21, and run Ticke
 
 ## Try it in Postman
 
-Import ticket-classifier.postman_collection.json. Start with **Duplicate charge** and click **Send**. To send your own ticket, edit the complaint in Body → raw → JSON.
+Import ticket-classifier.postman_collection.json. Start with **Duplicate charge** and click **Send**. Open **Test Results** to see the checks for that response. To try your own ticket, duplicate a successful example, give it a unique name and edit the complaint in **Body → raw → JSON**. The collection uses the original request names to select expected labels and errors.
 
 | Setting | Value |
 | --- | --- |
@@ -38,6 +38,19 @@ Example response (the model chooses the wording):
 
 ```json
 {"category":"BILLING","summary":"Customer reports being charged twice for one order."}
+```
+
+### Run the collection
+
+Start the Spring Boot app and Ollama, then run the collection once with the default examples. The nine classification requests each check HTTP status and format, the allowed category, summary text and the expected label. If only the label check fails, compare the prediction with the ticket and the category guide below.
+
+The **Request validation** folder runs independently with just the Spring Boot app. It checks blank text, malformed JSON, an unsupported content type and a 4,001-character complaint. Each request checks the expected HTTP error and its problem details. The oversized request generates its text before sending.
+
+With Newman installed, run the same checks from the project directory.
+
+```sh
+newman run ticket-classifier.postman_collection.json
+newman run ticket-classifier.postman_collection.json --folder "Request validation"
 ```
 
 ## Choosing a category
