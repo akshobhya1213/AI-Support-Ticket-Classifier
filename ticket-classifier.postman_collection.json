@@ -162,5 +162,32 @@
         "description": "Expected category is OTHER. There is too little information to identify a specific issue."
       }
     }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"API returns HTTP 200 and JSON\", function () {",
+          "    pm.response.to.have.status(200);",
+          "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+          "});",
+          "",
+          "pm.test(\"Classification has a supported category\", function () {",
+          "    const result = pm.response.json();",
+          "    pm.expect(result.category).to.be.oneOf([\"BILLING\", \"DELIVERY\", \"ACCOUNT\", \"OTHER\"]);",
+          "});",
+          "",
+          "pm.test(\"Summary is a single line of normalized text\", function () {",
+          "    const summary = pm.response.json().summary;",
+          "    pm.expect(summary).to.be.a(\"string\");",
+          "    pm.expect(summary).to.match(/\\p{L}/u);",
+          "    pm.expect(summary).to.equal(summary.trim().replace(/\\s+/g, \" \"));",
+          "    pm.expect(summary).not.to.match(/[\\x00-\\x1f\\x7f-\\x9f]/);",
+          "});"
+        ]
+      }
+    }
   ]
 }
