@@ -185,7 +185,26 @@
           "    pm.expect(summary).to.match(/\\p{L}/u);",
           "    pm.expect(summary).to.equal(summary.trim().replace(/\\s+/g, \" \"));",
           "    pm.expect(summary).not.to.match(/[\\x00-\\x1f\\x7f-\\x9f]/);",
-          "});"
+          "});",
+          "",
+          "const expectedCategories = {",
+          "    \"Duplicate charge\": \"BILLING\",",
+          "    \"Late delivery\": \"DELIVERY\",",
+          "    \"Account access\": \"ACCOUNT\",",
+          "    \"Feature request\": \"OTHER\",",
+          "    \"Locate a paid order\": \"DELIVERY\",",
+          "    \"Refund a late order\": \"BILLING\",",
+          "    \"Resolved payment issue\": \"ACCOUNT\",",
+          "    \"Two open issues\": \"DELIVERY\",",
+          "    \"Unclear issue\": \"OTHER\"",
+          "};",
+          "",
+          "const expected = expectedCategories[pm.info.requestName];",
+          "if (expected) {",
+          "    pm.test(\"Example category matches \" + expected, function () {",
+          "        pm.expect(pm.response.json().category).to.equal(expected);",
+          "    });",
+          "}"
         ]
       }
     }
