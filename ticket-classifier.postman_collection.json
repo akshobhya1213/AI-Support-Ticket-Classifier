@@ -161,6 +161,90 @@
         },
         "description": "Expected category is OTHER. There is too little information to identify a specific issue."
       }
+    },
+    {
+      "name": "Request validation",
+      "item": [
+        {
+          "name": "Blank complaint",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8080/tickets/classify",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"complaint\":\"   \"}"
+            }
+          }
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8080/tickets/classify",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"complaint\":"
+            }
+          }
+        },
+        {
+          "name": "Wrong content type",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8080/tickets/classify",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"complaint\":\"Help\"}"
+            }
+          }
+        },
+        {
+          "name": "Oversized complaint",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8080/tickets/classify",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"complaint\":\"{{longComplaint}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"longComplaint\", \"x\".repeat(4001));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -169,41 +253,63 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "pm.test(\"API returns HTTP 200 and JSON\", function () {",
-          "    pm.response.to.have.status(200);",
-          "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
-          "});",
-          "",
-          "pm.test(\"Classification has a supported category\", function () {",
-          "    const result = pm.response.json();",
-          "    pm.expect(result.category).to.be.oneOf([\"BILLING\", \"DELIVERY\", \"ACCOUNT\", \"OTHER\"]);",
-          "});",
-          "",
-          "pm.test(\"Summary is a single line of normalized text\", function () {",
-          "    const summary = pm.response.json().summary;",
-          "    pm.expect(summary).to.be.a(\"string\");",
-          "    pm.expect(summary).to.match(/\\p{L}/u);",
-          "    pm.expect(summary).to.equal(summary.trim().replace(/\\s+/g, \" \"));",
-          "    pm.expect(summary).not.to.match(/[\\x00-\\x1f\\x7f-\\x9f]/);",
-          "});",
-          "",
-          "const expectedCategories = {",
-          "    \"Duplicate charge\": \"BILLING\",",
-          "    \"Late delivery\": \"DELIVERY\",",
-          "    \"Account access\": \"ACCOUNT\",",
-          "    \"Feature request\": \"OTHER\",",
-          "    \"Locate a paid order\": \"DELIVERY\",",
-          "    \"Refund a late order\": \"BILLING\",",
-          "    \"Resolved payment issue\": \"ACCOUNT\",",
-          "    \"Two open issues\": \"DELIVERY\",",
-          "    \"Unclear issue\": \"OTHER\"",
+          "const expectedErrors = {",
+          "    \"Blank complaint\": [400, \"COMPLAINT_REQUIRED\"],",
+          "    \"Malformed JSON\": [400, \"INVALID_REQUEST_BODY\"],",
+          "    \"Wrong content type\": [415, \"UNSUPPORTED_MEDIA_TYPE\"],",
+          "    \"Oversized complaint\": [400, \"COMPLAINT_TOO_LONG\"]",
           "};",
           "",
-          "const expected = expectedCategories[pm.info.requestName];",
-          "if (expected) {",
-          "    pm.test(\"Example category matches \" + expected, function () {",
-          "        pm.expect(pm.response.json().category).to.equal(expected);",
+          "const error = expectedErrors[pm.info.requestName];",
+          "if (error) {",
+          "    const [status, code] = error;",
+          "    pm.test(\"API returns HTTP \" + status + \" and problem JSON\", function () {",
+          "        pm.response.to.have.status(status);",
+          "        pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/problem\\+json\\b/i);",
           "    });",
+          "    pm.test(\"Problem details explain \" + code, function () {",
+          "        const problem = pm.response.json();",
+          "        pm.expect(problem.status).to.equal(status);",
+          "        pm.expect(problem.code).to.equal(code);",
+          "        pm.expect(problem.detail).to.be.a(\"string\").and.match(/\\S/);",
+          "    });",
+          "} else {",
+          "    pm.test(\"API returns HTTP 200 and JSON\", function () {",
+          "        pm.response.to.have.status(200);",
+          "        pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+          "    });",
+          "",
+          "    pm.test(\"Classification has a supported category\", function () {",
+          "        const result = pm.response.json();",
+          "        pm.expect(result.category).to.be.oneOf([\"BILLING\", \"DELIVERY\", \"ACCOUNT\", \"OTHER\"]);",
+          "    });",
+          "",
+          "    pm.test(\"Summary is a single line of normalized text\", function () {",
+          "        const summary = pm.response.json().summary;",
+          "        pm.expect(summary).to.be.a(\"string\");",
+          "        pm.expect(summary).to.match(/\\p{L}/u);",
+          "        pm.expect(summary).to.equal(summary.trim().replace(/\\s+/g, \" \"));",
+          "        pm.expect(summary).not.to.match(/[\\x00-\\x1f\\x7f-\\x9f]/);",
+          "    });",
+          "",
+          "    const expectedCategories = {",
+          "        \"Duplicate charge\": \"BILLING\",",
+          "        \"Late delivery\": \"DELIVERY\",",
+          "        \"Account access\": \"ACCOUNT\",",
+          "        \"Feature request\": \"OTHER\",",
+          "        \"Locate a paid order\": \"DELIVERY\",",
+          "        \"Refund a late order\": \"BILLING\",",
+          "        \"Resolved payment issue\": \"ACCOUNT\",",
+          "        \"Two open issues\": \"DELIVERY\",",
+          "        \"Unclear issue\": \"OTHER\"",
+          "    };",
+          "",
+          "    const expected = expectedCategories[pm.info.requestName];",
+          "    if (expected) {",
+          "        pm.test(\"Example category matches \" + expected, function () {",
+          "            pm.expect(pm.response.json().category).to.equal(expected);",
+          "        });",
+          "    }",
           "}"
         ]
       }
