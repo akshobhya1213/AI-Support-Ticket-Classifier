@@ -1,0 +1,68 @@
+{
+  "info": {
+    "name": "Synthetic ticket evaluation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Classify one evaluation ticket",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const complaint = pm.iterationData.get(\"complaint\");",
+              "if (typeof complaint !== \"string\" || !complaint.trim()) {",
+              "    throw new Error(\"Select evaluation/tickets.json as the iteration data file.\");",
+              "}",
+              "pm.variables.set(\"ticketBody\", JSON.stringify({ complaint }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.iterationData.get(\"id\");",
+              "const expected = pm.iterationData.get(\"expectedCategory\");",
+              "",
+              "pm.test(id + \" returns a classification\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().summary).to.be.a(\"string\").and.match(/\\S/);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    pm.test(id + \" expected \" + expected, function () {",
+              "        pm.expect(expected).to.be.oneOf([\"BILLING\", \"DELIVERY\", \"ACCOUNT\", \"OTHER\"]);",
+              "        pm.expect(pm.response.json().category).to.equal(expected);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/tickets/classify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{ticketBody}}"
+        }
+      }
+    }
+  ]
+}
