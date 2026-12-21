@@ -141,8 +141,22 @@ Look at the `code` field in the response from `POST /tickets/classify`.
 
 Spring AI retries a transient server error such as HTTP 503 once after 250 ms. A missing model (HTTP 404) or an invalid classification gets one attempt. The retry delay controls the wait between attempts, separate from the time each model call takes.
 
+## Evaluate the classifier on synthetic tickets
+
+[The evaluation set](evaluation/tickets.json) contains 16 fictional complaints, four per category. T09 and T10 both describe a lost order. T09 asks for money back (`BILLING`), while T10 asks for another shipment (`DELIVERY`).
+
+With the app and Ollama running, run this command from the project root.
+
+```sh
+newman run evaluation/evaluate.postman_collection.json -d evaluation/tickets.json
+```
+
+In Postman, import the [evaluation collection](evaluation/evaluate.postman_collection.json), open the collection runner, select `evaluation/tickets.json` as the data file and run all 16 iterations. Only the complaint goes to the API. The runner keeps the ID and expected category for scoring.
+
+Each case checks the response and compares the returned category with the reference label on HTTP 200. Count matching labels out of 16 and report failed requests separately. For example, 14 correct labels, one mismatch and one HTTP error give 14/16 successful classifications (87.5%). This is an illustrative calculation. Record the model and prompt version when comparing runs. Review summary accuracy manually because the runner only checks for text.
+
 ## Test
 
-Run `mvn test`. The tests start a small local HTTP server that imitates Ollama, so you can test the entire request and response path without downloading a model. Use the Postman examples to evaluate real model predictions.
+Run `mvn test`. The evaluation data check verifies unique IDs and complaints, valid labels, length limits and equal category counts. The tests start a small local HTTP server that imitates Ollama, so you can test the entire request and response path without downloading a model. Use the Postman examples to evaluate real model predictions.
 
 Set OLLAMA_MODEL to use another installed chat model. Set OLLAMA_BASE_URL if Ollama runs somewhere other than http://localhost:11434.
