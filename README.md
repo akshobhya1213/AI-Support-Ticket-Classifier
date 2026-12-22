@@ -141,6 +141,23 @@ Look at the `code` field in the response from `POST /tickets/classify`.
 
 Spring AI retries a transient server error such as HTTP 503 once after 250 ms. A missing model (HTTP 404) or an invalid classification gets one attempt. The retry delay controls the wait between attempts, separate from the time each model call takes.
 
+## Optional Ollama smoke test
+
+Start Ollama and check that `ollama list` shows the configured chat model. From the project root, run:
+
+```sh
+mvn -Dtest=OllamaSmokeIT test
+```
+
+The test starts Spring Boot on a temporary port and sends four fictional complaints to `POST /tickets/classify`. It uses the first ticket for each category in `evaluation/tickets.json`. Only the complaint goes to the endpoint. The test compares the returned category with the expected label and checks that the summary contains text. Each case has a 120-second timeout, including model loading.
+
+- **Four passes** confirm that the four sample predictions matched. Use the larger evaluation set below to check more cases.
+- **A label mismatch** shows the ticket ID, model, expected category and actual prediction. Look up that ID in the evaluation file to review the complaint.
+- **HTTP 502** includes an error code. See [Troubleshooting HTTP 502](#troubleshooting-http-502).
+- **A timeout on the first request** can happen during a cold start. Load the model in Ollama and rerun the test.
+
+The regular `mvn test` command runs the offline suite. Use `OLLAMA_BASE_URL` and `OLLAMA_MODEL` to select the server and model for the optional test.
+
 ## Evaluate the classifier on synthetic tickets
 
 [The evaluation set](evaluation/tickets.json) contains 16 fictional complaints, four per category. T09 and T10 both describe a lost order. T09 asks for money back (`BILLING`), while T10 asks for another shipment (`DELIVERY`).
