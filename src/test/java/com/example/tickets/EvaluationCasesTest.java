@@ -1,5 +1,6 @@
 package com.example.tickets;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -13,10 +14,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class EvaluationCasesTest {
     record Example(String id, String complaint, TicketClassification.Category expectedCategory) {}
 
-    @Test
-    void examplesAreUniqueValidAndBalanced() throws Exception {
-        var examples = new ObjectMapper().readValue(
+    static Example[] loadExamples() throws IOException {
+        return new ObjectMapper().readValue(
             Path.of("evaluation", "tickets.json").toFile(), Example[].class);
+    }
+
+    @Test
+    void examplesAreUniqueValidAndBalanced() throws IOException {
+        var examples = loadExamples();
         var ids = new HashSet<String>();
         var complaints = new HashSet<String>();
         var counts = new EnumMap<TicketClassification.Category, Integer>(TicketClassification.Category.class);
