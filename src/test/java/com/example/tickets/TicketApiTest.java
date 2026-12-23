@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "OLLAMA_MODEL=offline-test:latest")
 @AutoConfigureMockMvc
 class TicketApiTest {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -60,7 +60,7 @@ class TicketApiTest {
                     return;
                 }
                 var response = JSON.createObjectNode();
-                response.put("model", "llama3.2:3b").put("done", true);
+                response.put("model", "offline-test:latest").put("done", true);
                 response.putObject("message").put("role", "assistant").put("content", answer.get());
                 byte[] bytes = JSON.writeValueAsBytes(response);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -274,6 +274,22 @@ class TicketApiTest {
                 .content("{\"complaint\":\"My order was late.\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.summary").value("Package arrived late."));
+    }
+
+    @Test
+    void sendsConfiguredModelAndJsonOptionsToOllama() throws Exception {
+        answer.set("""
+            {"category":"DELIVERY","summary":"Customer asks for tracking information."}
+            """);
+        mvc.perform(post("/tickets/classify").contentType("application/json")
+                .content("{\"complaint\":\"Where is my order?\"}"))
+            .andExpect(status().isOk());
+
+        var request = JSON.readTree(sent.get());
+        assertEquals("offline-test:latest", request.path("model").asText());
+        assertEquals("json", request.path("format").asText());
+        assertFalse(request.path("stream").asBoolean(true));
+        assertEquals(0.0, request.at("/options/temperature").asDouble(-1));
     }
 
     @Test
