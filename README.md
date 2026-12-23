@@ -18,6 +18,32 @@ mvn spring-boot:run
 
 You can also open pom.xml as a project in IntelliJ, select JDK 21, and run TicketApplication. The first classification may take longer while Ollama loads the model.
 
+### Check your setup
+
+Run `mvn -v` to confirm Maven uses JDK 21. Run `ollama list` on the machine hosting Ollama and check that your chosen model appears. The defaults work with a local server and the model downloaded above.
+
+| Environment variable | Default | Startup check |
+| --- | --- | --- |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Use an HTTP or HTTPS URL with a host and an optional port from 1 to 65535. Leave out query strings and fragments. |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Use a nonempty model name without spaces. Include the tag shown by `ollama list`. |
+
+For example, if Ollama listens on port 11435, set the URL before starting the app. In PowerShell, run:
+
+```powershell
+$env:OLLAMA_BASE_URL = "http://localhost:11435"
+mvn spring-boot:run
+```
+
+In Bash or Zsh, run:
+
+```sh
+OLLAMA_BASE_URL=http://localhost:11435 mvn spring-boot:run
+```
+
+In IntelliJ, set the same variables in the run configuration for `TicketApplication`. Restart after changes. An empty override can cause startup to fail. Remove the override to use its default.
+
+Startup checks the settings locally. To verify connectivity and model availability, run the [optional Ollama smoke test](#optional-ollama-smoke-test).
+
 ## Try it in Postman
 
 Import ticket-classifier.postman_collection.json. Start with **Duplicate charge** and click **Send**. Open **Test Results** to see the checks for that response. To try your own ticket, duplicate a successful example, give it a unique name and edit the complaint in **Body → raw → JSON**. The collection uses the original request names to select expected labels and errors.
@@ -175,5 +201,3 @@ Each case checks the response and compares the returned category with the refere
 ## Test
 
 Run `mvn test`. The evaluation data check verifies unique IDs and complaints, valid labels, length limits and equal category counts. The tests start a small local HTTP server that imitates Ollama, so you can test the entire request and response path without downloading a model. Use the Postman examples to evaluate real model predictions.
-
-Set OLLAMA_MODEL to use another installed chat model. Set OLLAMA_BASE_URL if Ollama runs somewhere other than http://localhost:11434.
