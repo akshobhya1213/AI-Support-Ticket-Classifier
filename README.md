@@ -44,6 +44,31 @@ In IntelliJ, set the same variables in the run configuration for `TicketApplicat
 
 Startup checks the settings locally. To verify connectivity and model availability, run the [optional Ollama smoke test](#optional-ollama-smoke-test).
 
+## Check the API from a terminal
+
+Start Spring Boot, then open a second terminal. In Bash or Zsh, send a blank ticket first.
+
+```sh
+curl -i -H 'Content-Type: application/json' -d '{"complaint":"   "}' http://localhost:8080/tickets/classify
+```
+
+HTTP 400 with `COMPLAINT_REQUIRED` confirms that the API is reachable and validation works. This request skips Ollama. Now send a valid complaint to exercise the model.
+
+```sh
+curl -i -H 'Content-Type: application/json' -d '{"complaint":"I was billed twice for the same order."}' http://localhost:8080/tickets/classify
+```
+
+In PowerShell, send the same valid ticket with the built-in REST client.
+
+```powershell
+$body = @{ complaint = 'I was billed twice for the same order.' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/tickets/classify' -ContentType 'application/json' -Body $body
+```
+
+Expect HTTP 200 with a category and summary. The intended label is `BILLING`. If the blank request works and the valid one returns 502, [check the model connection and response](#troubleshooting-http-502).
+
+In an IDE with an HTTP client, open [tickets.http](tickets.http) and run individual requests. Each heading gives the expected result.
+
 ## Try it in Postman
 
 Import ticket-classifier.postman_collection.json. Start with **Duplicate charge** and click **Send**. Open **Test Results** to see the checks for that response. To try your own ticket, duplicate a successful example, give it a unique name and edit the complaint in **Body → raw → JSON**. The collection uses the original request names to select expected labels and errors.
