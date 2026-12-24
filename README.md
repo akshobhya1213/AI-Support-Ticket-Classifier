@@ -154,6 +154,31 @@ The prompt asks for one short sentence and tells the model to omit personal iden
 3. Ollama generates the classification. Spring AI maps the answer to TicketClassification, a Java record. The enum limits the category values, and the record checks the summary.
 4. Spring MVC returns JSON. A model connection or response error returns HTTP 502.
 
+## Troubleshooting the API connection
+
+Your client connects to Spring Boot on port 8080 by default. Spring Boot then connects to Ollama on port 11434.
+
+| Symptom | What to check |
+| --- | --- |
+| Connection refused | Check that Spring Boot finished starting. Match the client URL to the port in the startup log. |
+| HTTP 404 | Check the path `/tickets/classify` and confirm the URL points to Spring Boot. |
+| HTTP 405 | Use POST. Opening the URL in a browser address bar sends GET. |
+| Port 8080 already in use | Start the app on a free port and update the client URL as shown below. |
+
+For example, run Spring Boot on port 8081 from the project root.
+
+```sh
+mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"
+```
+
+Set `baseUrl` to `http://localhost:8081` in either Postman collection or edit `@baseUrl` in [tickets.http](tickets.http). For the terminal examples, replace port 8080 with 8081. Keep `OLLAMA_BASE_URL` pointed at the model server.
+
+To check the new port without invoking the model, run:
+
+```sh
+newman run ticket-classifier.postman_collection.json --folder "Request validation" --env-var "baseUrl=http://localhost:8081"
+```
+
 ## Fixing request errors
 
 If you send `{"complaint":""}`, the API returns HTTP 400 with an `application/problem+json` body.
