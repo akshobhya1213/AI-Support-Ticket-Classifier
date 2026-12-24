@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:8080
+
+### Check Spring Boot without Ollama (400 COMPLAINT_REQUIRED)
+POST {{baseUrl}}/tickets/classify
+Content-Type: application/json
+
+{"complaint":"   "}
+
+### Classify a payment issue (200 with a category and summary)
+POST {{baseUrl}}/tickets/classify
+Content-Type: application/json
+
+{"complaint":"I was billed twice for the same order."}
+
+### Check the JSON body requirement (400 INVALID_REQUEST_BODY)
+POST {{baseUrl}}/tickets/classify
+Content-Type: application/json
+
+{"complaint":{"text":"My parcel is late."}}
+
+### Check the content type requirement (415 UNSUPPORTED_MEDIA_TYPE)
+POST {{baseUrl}}/tickets/classify
+Content-Type: text/plain
+
+My parcel is late.
