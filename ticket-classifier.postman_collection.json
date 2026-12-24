@@ -8,7 +8,7 @@
       "name": "Duplicate charge",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -25,7 +25,7 @@
       "name": "Late delivery",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -42,7 +42,7 @@
       "name": "Account access",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -59,7 +59,7 @@
       "name": "Feature request",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -76,7 +76,7 @@
       "name": "Locate a paid order",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -94,7 +94,7 @@
       "name": "Refund a late order",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -112,7 +112,7 @@
       "name": "Resolved payment issue",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -130,7 +130,7 @@
       "name": "Two open issues",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -148,7 +148,7 @@
       "name": "Unclear issue",
       "request": {
         "method": "POST",
-        "url": "http://localhost:8080/tickets/classify",
+        "url": "{{baseUrl}}/tickets/classify",
         "header": [
           {
             "key": "Content-Type",
@@ -169,7 +169,7 @@
           "name": "Blank complaint",
           "request": {
             "method": "POST",
-            "url": "http://localhost:8080/tickets/classify",
+            "url": "{{baseUrl}}/tickets/classify",
             "header": [
               {
                 "key": "Content-Type",
@@ -186,7 +186,7 @@
           "name": "Malformed JSON",
           "request": {
             "method": "POST",
-            "url": "http://localhost:8080/tickets/classify",
+            "url": "{{baseUrl}}/tickets/classify",
             "header": [
               {
                 "key": "Content-Type",
@@ -203,7 +203,7 @@
           "name": "Wrong content type",
           "request": {
             "method": "POST",
-            "url": "http://localhost:8080/tickets/classify",
+            "url": "{{baseUrl}}/tickets/classify",
             "header": [
               {
                 "key": "Content-Type",
@@ -220,7 +220,7 @@
           "name": "Oversized complaint",
           "request": {
             "method": "POST",
-            "url": "http://localhost:8080/tickets/classify",
+            "url": "{{baseUrl}}/tickets/classify",
             "header": [
               {
                 "key": "Content-Type",
@@ -313,6 +313,12 @@
           "}"
         ]
       }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
     }
   ]
 }
