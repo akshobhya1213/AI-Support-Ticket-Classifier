@@ -102,6 +102,7 @@ class TicketApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+        "₹500\u00a0ಕಡಿತವಾಗಿದೆ\nPlease check \"order 42\".",
         "001234",
         "I need help with order ABC-789.",
         "My refund arrived. I still cannot log in.",
@@ -147,6 +148,13 @@ class TicketApiTest {
     @ValueSource(strings = {"1234", "1.25", "true", "false", "[\"help\"]"})
     void rejectsNonTextComplaintsBeforeCallingOllama(String value) throws Exception {
         assertBadRequestWithoutModelCall("{\"complaint\":" + value + "}", "INVALID_REQUEST_BODY");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\u00a0", "\u2007", "\u202f", "\t\u00a0\n "})
+    void rejectsUnicodeSpaceOnlyComplaintsBeforeCallingOllama(String complaint) throws Exception {
+        String body = JSON.createObjectNode().put("complaint", complaint).toString();
+        assertBadRequestWithoutModelCall(body, "COMPLAINT_REQUIRED");
     }
 
     @Test
