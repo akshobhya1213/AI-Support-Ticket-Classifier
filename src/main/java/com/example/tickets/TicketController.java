@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 class TicketController {
     record TicketRequest(
         @JsonDeserialize(using = ComplaintDeserializer.class)
+        // Include Unicode spaces such as nonbreaking spaces copied from a web page.
+        @Pattern(regexp = "(?Us).*\\S.*")
         @NotBlank @Size(max = 4000) String complaint
     ) {}
 
